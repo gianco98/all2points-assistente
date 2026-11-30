@@ -603,6 +603,7 @@ Strumenti:
 - Browser: server MCP «browser». {descrizione_browser}
   Le password non le inserisci mai: se serve un login, chiedi all'utente di farlo nella finestra del browser.
 - Avvisi: lo strumento avvisa_telefono manda una notifica sul telefono. Usalo quando finisci un lavoro lungo o ti serve una decisione mentre l'utente non è al computer.
+- Comandi lunghi: render, esportazioni, download, installazioni e tutto ciò che può durare più di un minuto o due lancialo in background (run_in_background) e scrivi l'avanzamento in un file di log. Così resti libero di rispondere: i messaggi dell'utente li leggi solo tra un passo e l'altro, e un comando in primo piano ti blocca finché non finisce. Se l'utente chiede a che punto sei, guarda il log e rispondi; quando il comando finisce riprendi il lavoro.
 {istruzioni_sviluppo() if lavoro == SVILUPPO else ""}
 """.strip()
 

@@ -16,7 +16,7 @@ const el = {
 
 // storicoInCorso: la cronologia della chat si sta caricando via HTTP; gli eventi dal vivo aspettano (buffer) per non finire cancellati.
 // attaccato: la vista è in fondo, quindi i nuovi messaggi la fanno scorrere.
-let stato = { progetto: null, sessione: null, chiave: null, lavoro: false, allegati: [], bolla: null, ws: null, pronto: false, inAttesa: [], coda: [], passi: null, inCorso: [], inizio: 0, scarto: 0, cosa: '', agenti: new Map(), apertura: 0, storicoInCorso: false, buffer: [], attaccato: true, nuovi: false, elenchi: {}, costoTesto: '', contestoTesto: '' };
+let stato = { progetto: null, sessione: null, chiave: null, lavoro: false, allegati: [], bolla: null, ws: null, pronto: false, inAttesa: [], coda: [], passi: null, inCorso: [], inizio: 0, scarto: 0, cosa: '', daLeggere: false, agenti: new Map(), apertura: 0, storicoInCorso: false, buffer: [], attaccato: true, nuovi: false, elenchi: {}, costoTesto: '', contestoTesto: '' };
 const TITOLO = 'Assistente All2Points';
 const icona = (nome, classe = '') => `<svg class="ic ${classe}" aria-hidden="true"><use href="#i-${nome}"/></svg>`;
 
@@ -206,7 +206,9 @@ function cosaStrumento(nome) {
 }
 function cosaAdesso() {
   for (const a of stato.agenti.values()) if (a.stato === 'lavora' && !a.sfondo) return 'aspetta gli agenti';
-  return stato.cosa || 'sta pensando';
+  const cosa = stato.cosa || 'sta pensando';
+  // Un messaggio aggiunto al lavoro Claude lo legge solo al passo successivo: lo si dice, così non sembra perso.
+  return stato.daLeggere ? `${cosa} · legge il tuo messaggio appena finisce questo passo` : cosa;
 }
 function aggiornaRiga() {
   const nodo = el.messaggi.querySelector('.lavoro-testo');
@@ -281,6 +283,7 @@ function vuoto() {
 }
 function inLavoro(si) {
   stato.lavoro = si;
+  if (!si) stato.daLeggere = false;
   el.stop.hidden = !si;
   el.invia.title = si ? 'Claude sta lavorando: il messaggio va in coda' : 'Invia';
   indicatore(si);
@@ -705,6 +708,7 @@ function ricevi(m) {
       disegnaCoda(m.coda);
       break;
     case 'utente':
+      stato.daLeggere = stato.lavoro;
       stato.bolla = null;
       stato.passi = null;
       aggiungi('msg utente', m.testo);
@@ -753,6 +757,7 @@ function ricevi(m) {
       }
       break;
     case 'testo':
+      stato.daLeggere = false;
       stato.cosa = 'sta scrivendo la risposta';
       indicatore(false);
       if (!stato.bolla) { stato.bolla = aggiungi('msg claude', ''); stato.bolla.dataset.md = ''; }
@@ -761,6 +766,7 @@ function ricevi(m) {
       scorri();
       break;
     case 'strumento':
+      stato.daLeggere = false;
       stato.cosa = cosaStrumento(m.nome);
       stato.bolla = null;
       indicatore(false);
@@ -997,6 +1003,7 @@ async function apriChat(sid, titolo, chiave) {
   aggiornaBarraAgenti();
   stato.inizio = 0;
   stato.cosa = '';
+  stato.daLeggere = false;
   stato.pronto = false;
   stato.buffer = [];
   stato.storicoInCorso = !!sid;
@@ -1126,6 +1133,7 @@ el.form.addEventListener('submit', (e) => {
     stato.passi = null;
     stato.inizio = adesso();  // provvisorio: il motore manda poi l'ora esatta di inizio
     stato.cosa = '';
+  stato.daLeggere = false;
     inLavoro(true);
     if (stato.titoloProvvisorio && !stato.sessione) caricaChat();
   }
